@@ -63,7 +63,7 @@
                         <div class="p-2">
                             <template x-for="p in results.products" :key="p.url">
                                 <a :href="p.url" class="flex items-center gap-3 rounded px-2 py-1.5 hover:bg-slate-50">
-                                    <img :src="p.image" alt="" class="h-10 w-10 rounded object-cover">
+                                    <img :src="p.image" :alt="p.name" alt="Product" class="h-10 w-10 rounded object-cover">
                                     <span class="flex-1 text-sm" x-text="p.name"></span>
                                     <span class="text-sm font-semibold text-brand-700" x-text="p.price"></span>
                                 </a>

@@ -1,4 +1,4 @@
-<x-storefront-layout :title="$pageTitle" :metaDescription="$pageDescription"
+<x-storefront-layout :title="$seoTitle ?? $pageTitle" :metaDescription="$pageDescription"
     :breadcrumbs="array_filter([
         ['label' => 'Shop', 'url' => route('shop.index')],
         ($activeCategory ?? null) ? ['label' => $activeCategory->name] : null,
@@ -65,6 +65,14 @@
                         @endforeach
                     </div>
                     <div class="mt-8">{{ $products->links() }}</div>
+                @endif
+
+                {{-- Category introduction (below the products so shoppers see products first) --}}
+                @if(! empty($intro) && $products->currentPage() === 1)
+                    <section class="prose-cms mt-10 rounded-xl border border-slate-100 bg-white p-6 text-sm leading-relaxed text-slate-600">
+                        <h2 class="font-display text-lg font-bold text-brand-800">About {{ $pageTitle }}</h2>
+                        {!! $intro !!}
+                    </section>
                 @endif
             </div>
         </div>

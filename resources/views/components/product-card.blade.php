@@ -33,7 +33,7 @@
         <img src="{{ $product->primaryImageUrl() }}" alt="{{ $product->name }}" loading="lazy"
              class="h-full w-full object-contain p-5 transition duration-500 {{ $secondImage ? 'group-hover:opacity-0' : 'group-hover:scale-105' }}">
         @if($secondImage)
-            <img src="{{ $secondImage->url() }}" alt="" aria-hidden="true" loading="lazy"
+            <img src="{{ $secondImage->url() }}" alt="{{ $product->name }} – alternate view" loading="lazy"
                  class="absolute inset-0 h-full w-full object-contain p-5 opacity-0 transition duration-500 group-hover:opacity-100">
         @endif
         <span class="absolute inset-x-3 bottom-3 translate-y-2 opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100">

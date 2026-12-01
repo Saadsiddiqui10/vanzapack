@@ -1,6 +1,6 @@
 <x-storefront-layout
     :title="$page->meta_title ?: $page->title"
-    :metaDescription="$page->meta_description"
+    :metaDescription="\App\Support\Seo::pageMeta($page)"
     :breadcrumbs="[['label' => $page->title]]">
     <div class="container-page py-10">
         <article class="mx-auto max-w-3xl">

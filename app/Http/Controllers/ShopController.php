@@ -3,10 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Attribute;
-use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Services\ProductQuery;
+use App\Support\Catalog;
+use App\Support\Seo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -18,7 +19,8 @@ class ShopController extends Controller
     {
         return $this->render($request, [
             'title' => 'Shop All Products',
-            'description' => 'Browse the full VanzaPack catalogue of packaging, tableware, hygiene and grocery supplies.',
+            'seoTitle' => 'Food Packaging & Disposables Supplier in Dubai, UAE',
+            'description' => 'Browse the full VanzaPack catalogue of food packaging, disposables, tissue and hygiene supplies. Wholesale prices and fast delivery across Dubai and the UAE.',
         ]);
     }
 
@@ -28,7 +30,8 @@ class ShopController extends Controller
 
         return $this->render($request, [
             'title' => 'Special Offers',
-            'description' => 'Current deals and discounts across the VanzaPack range.',
+            'seoTitle' => 'Packaging Deals & Bulk Offers in Dubai, UAE',
+            'description' => 'Current deals on food packaging, disposables and hygiene supplies from VanzaPack, Dubai. Bulk cartons and fast delivery across the UAE.',
         ]);
     }
 
@@ -36,7 +39,8 @@ class ShopController extends Controller
     {
         return $this->render($request, [
             'title' => 'New Arrivals',
-            'description' => 'The latest additions to the VanzaPack catalogue.',
+            'seoTitle' => 'New Food Packaging & Disposables in Dubai, UAE',
+            'description' => 'The latest additions to the VanzaPack range of food packaging, disposables and hygiene supplies, available wholesale across Dubai and the UAE.',
             'base' => Product::query()->newArrivals(),
         ]);
     }
@@ -45,7 +49,8 @@ class ShopController extends Controller
     {
         return $this->render($request, [
             'title' => 'Best Sellers',
-            'description' => 'Our most-ordered packaging and food-service supplies.',
+            'seoTitle' => 'Best-Selling Food Packaging in Dubai, UAE',
+            'description' => 'Our most-ordered food packaging, disposables and hygiene supplies, trusted by restaurants and cafés across Dubai and the UAE.',
             'base' => Product::query()->bestSellers(),
         ]);
     }
@@ -54,34 +59,40 @@ class ShopController extends Controller
     {
         abort_unless($category->is_active, 404);
 
+        // Empty category (e.g. its products moved elsewhere): send visitors and search engines
+        // to the nearest parent that still has products, instead of an empty page.
+        if (! Catalog::hasProducts($category)) {
+            for ($parent = $category->parent; $parent; $parent = $parent->parent) {
+                if ($parent->is_active && Catalog::hasProducts($parent)) {
+                    return redirect()->route('category.show', $parent->slug, 301);
+                }
+            }
+
+            return redirect()->route('shop.index', [], 301);
+        }
+
+        $ids = Catalog::descendantIds($category);
+
         return $this->render($request, [
             'title' => $category->name,
-            'description' => $category->meta_description ?: $category->description,
+            'seoTitle' => Seo::catalogTitle($category->name),
+            'description' => Seo::categoryMeta($category),
+            'intro' => Seo::categoryIntro($category),
             'category' => $category,
-            'base' => Product::query()->whereIn('category_id', $category->descendantIds()),
+            'categoryIds' => $ids,
+            'base' => Product::query()->whereIn('category_id', $ids),
         ]);
     }
 
+    /** Brands are not used — old brand URLs go to the shop. */
     public function brands()
     {
-        $brands = Brand::active()
-            ->withCount(['products' => fn ($q) => $q->active()])
-            ->orderBy('name')
-            ->get();
-
-        return view('storefront.brands', compact('brands'));
+        return redirect()->route('shop.index', [], 301);
     }
 
-    public function brand(Request $request, Brand $brand)
+    public function brand()
     {
-        abort_unless($brand->is_active, 404);
-
-        return $this->render($request, [
-            'title' => $brand->name,
-            'description' => $brand->meta_description ?: $brand->description,
-            'brand' => $brand,
-            'base' => Product::query()->where('brand_id', $brand->id),
-        ]);
+        return redirect()->route('shop.index', [], 301);
     }
 
     private function render(Request $request, array $context)
@@ -89,21 +100,47 @@ class ShopController extends Controller
         $base = $context['base'] ?? null;
         $products = $this->productQuery->paginate($request, $base instanceof Builder ? $base : null);
 
+        // Sidebar: counts include sub-categories; empty categories are hidden.
+        $filterCategories = Category::active()->roots()
+            ->with(['children' => fn ($q) => $q->active()->orderBy('position')])
+            ->orderBy('position')->get()
+            ->filter(fn (Category $c) => Catalog::hasProducts($c))
+            ->each(function (Category $c) {
+                $c->setRelation('children', $c->children
+                    ->filter(fn (Category $child) => Catalog::hasProducts($child))
+                    ->each(fn (Category $child) => $child->products_count = Catalog::count($child))
+                    ->values());
+            })
+            ->values();
+
         return view('storefront.shop', [
             'products' => $products,
             'pageTitle' => $context['title'],
+            'seoTitle' => $context['seoTitle'] ?? $context['title'],
             'pageDescription' => $context['description'] ?? null,
+            'intro' => $context['intro'] ?? null,
             'activeCategory' => $context['category'] ?? null,
-            'activeBrand' => $context['brand'] ?? null,
-            'filterCategories' => Category::active()->roots()
-                ->with(['children' => fn ($q) => $q->active()->withCount(['products' => fn ($p) => $p->active()])])
-                ->orderBy('position')->get(),
-            'filterAttributes' => Attribute::where('is_variation', true)->with('values')->orderBy('position')->get(),
+            'activeBrand' => null,
+            'filterCategories' => $filterCategories,
+            'filterAttributes' => $this->usedAttributes($context['categoryIds'] ?? null),
             'sorts' => ProductQuery::visibleSorts(),
             'priceBounds' => [
                 'min' => (int) floor((float) Product::active()->min('price')),
                 'max' => (int) ceil((float) Product::active()->max('price')),
             ],
         ]);
+    }
+
+    /** Only filters (and values) that the products being listed actually use — no "Cup Size" on tissues. */
+    private function usedAttributes(?array $categoryIds)
+    {
+        $used = fn ($q) => $q->whereHas('variants.product', fn ($p) => $p->active()
+            ->when($categoryIds, fn ($p) => $p->whereIn('category_id', $categoryIds)));
+
+        return Attribute::where('is_variation', true)
+            ->whereHas('values', $used)
+            ->with(['values' => $used])
+            ->orderBy('position')
+            ->get();
     }
 }

@@ -9,6 +9,25 @@ use Illuminate\Http\Request;
 
 class ProductController extends Controller
 {
+    /**
+     * A product URL that no longer resolves (e.g. a placeholder duplicate moved to the Bin):
+     * 301 to the live product with the same name, else its category, else the shop.
+     */
+    public static function redirectMissing(string $slug)
+    {
+        $old = Product::withTrashed()->where('slug', $slug)->first();
+        abort_unless($old, 404);
+
+        $live = Product::active()->where('name', $old->name)->whereKeyNot($old->id)->orderByDesc('id')->first();
+        if ($live) {
+            return redirect()->route('product.show', $live->slug, 301);
+        }
+
+        return $old->category && $old->category->is_active
+            ? redirect()->route('category.show', $old->category->slug, 301)
+            : redirect()->route('shop.index', [], 301);
+    }
+
     public function show(Request $request, Product $product, RecentlyViewedService $recentlyViewed)
     {
         abort_unless($product->status->value === 'active', 404);

@@ -296,7 +296,7 @@ class LoadCatalog extends Command
                 ['2-Cup', 15, 'Moulded-fibre carrier that keeps 2 drinks stable in transit.', null],
                 ['4-Cup', 18, 'Sturdy 4-cup drink carrier for takeaway and delivery.', null],
             ],
-            str_contains($l, 'bag') => [
+            str_contains($l, 'bag') && ! str_contains($l, 'bagasse') => [ // "Bagasse" plates are not bags
                 ['', 22, 'Strong takeaway bag for food service and retail.', $boxSizes],
                 ['Bulk Carton', 120, 'Case pack for busy outlets.', $boxSizes],
             ],

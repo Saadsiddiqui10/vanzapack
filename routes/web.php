@@ -14,6 +14,7 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\ShopController;
 use App\Http\Controllers\WishlistController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -29,13 +30,15 @@ Route::middleware('storefront')->group(function () {
     Route::get('/new-arrivals', [ShopController::class, 'newArrivals'])->name('shop.new');
     Route::get('/best-sellers', [ShopController::class, 'bestSellers'])->name('shop.best');
     Route::get('/brands', [ShopController::class, 'brands'])->name('brands.index');
-    Route::get('/brand/{brand:slug}', [ShopController::class, 'brand'])->name('brands.show');
+    Route::get('/brand/{slug}', [ShopController::class, 'brand'])->name('brands.show'); // brands unused: both redirect to /shop
     Route::get('/category/{category:slug}', [ShopController::class, 'category'])->name('category.show');
 
     Route::get('/search', [SearchController::class, 'index'])->name('search');
     Route::get('/search/suggest', [SearchController::class, 'suggest'])->name('search.suggest');
 
-    Route::get('/product/{product:slug}', [ProductController::class, 'show'])->name('product.show');
+    Route::get('/product/{product:slug}', [ProductController::class, 'show'])->name('product.show')
+    // Removed duplicate (e.g. a placeholder copy moved to the Bin): 301 to the live product with the same name.
+    ->missing(fn (Request $request) => ProductController::redirectMissing((string) $request->route('product')));
     Route::get('/product/{product:slug}/quick-view', [ProductController::class, 'quickView'])->name('product.quick-view');
     Route::get('/product/{product:slug}/variant', [ProductController::class, 'variant'])->name('product.variant');
 
@@ -118,6 +121,7 @@ Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 | CMS pages (keep last so it doesn't shadow named routes)
 |--------------------------------------------------------------------------
 */
+Route::permanentRedirect('/page/contact', '/contact'); // duplicate of the Contact page
 Route::middleware('storefront')->get('/page/{page:slug}', [PageController::class, 'show'])->name('page.show');
 
 require __DIR__.'/auth.php';

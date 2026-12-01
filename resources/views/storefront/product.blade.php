@@ -28,8 +28,9 @@
 @endphp
 
 <x-storefront-layout
-    :title="$product->meta_title ?: $product->name"
-    :metaDescription="$product->meta_description ?: \Illuminate\Support\Str::limit(strip_tags($product->short_description), 155)"
+    {{-- A custom SEO title from admin wins; the old generated "Name | VanzaPack UAE" ones don't --}}
+    :title="$product->meta_title && ! str_contains($product->meta_title, 'VanzaPack') ? $product->meta_title : \App\Support\Seo::catalogTitle($product->name)"
+    :metaDescription="\App\Support\Seo::productMeta($product)"
     :ogImage="$product->primaryImageUrl()"
     ogType="product"
     :schema="array_filter($schema)"
@@ -52,7 +53,8 @@
             {{-- Gallery --}}
             <div x-data="{ active: @js($product->primaryImageUrl()) }" x-init="$watch('image', v => v && (active = v))">
                 <div class="overflow-hidden rounded-2xl border border-slate-100 bg-slate-50">
-                    <img :src="active" alt="{{ $product->name }}" class="aspect-square w-full object-cover">
+                    {{-- real src so search engines see the photo; Alpine swaps it when a thumbnail is clicked --}}
+                    <img src="{{ $product->primaryImageUrl() }}" :src="active" alt="{{ $product->name }}" class="aspect-square w-full object-cover">
                 </div>
                 @if($product->images->count() > 1)
                     <div class="mt-3 flex gap-2 overflow-x-auto">
@@ -60,7 +62,7 @@
                             <button @click="active = @js($image->url())"
                                     :class="active === @js($image->url()) ? 'ring-2 ring-brand-500' : 'ring-1 ring-slate-200'"
                                     class="h-16 w-16 shrink-0 overflow-hidden rounded-lg">
-                                <img src="{{ $image->url() }}" alt="" class="h-full w-full object-cover">
+                                <img src="{{ $image->url() }}" alt="{{ $image->alt ?: $product->name }} – photo {{ $loop->iteration }}" class="h-full w-full object-cover" loading="lazy">
                             </button>
                         @endforeach
                     </div>
@@ -78,7 +80,7 @@
                     <x-rating-stars :rating="$product->rating_avg" :count="$product->rating_count" size="lg" />
                     <a href="#reviews" class="text-sm text-slate-400 hover:text-brand-600">Read reviews</a>
                     <span class="text-sm text-slate-300">|</span>
-                    <span class="text-sm text-slate-400">SKU: <span x-text="'{{ $product->sku }}'"></span></span>
+                    <span class="text-sm text-slate-400">SKU: <span>{{ $product->sku }}</span></span>
                 </div>
 
                 @unless(catalog_mode())
@@ -223,7 +225,12 @@
             </div>
 
             <div class="py-6">
-                <div x-show="tab === 'description'" class="prose-cms">{!! $product->description !!}</div>
+                <div x-show="tab === 'description'" class="prose-cms">
+                    {!! $product->description !!}
+                    {{-- product-family context so short descriptions still explain the product range --}}
+                    <h3>About this range</h3>
+                    <p>{{ \App\Support\Seo::productContext($product) }} {{ $product->name }} is part of our {{ $product->category?->name }} range, supplied in bulk across Dubai, Abu Dhabi, Sharjah and the rest of the UAE.</p>
+                </div>
                 <div x-show="tab === 'specifications'" x-cloak class="prose-cms">{!! $product->specifications ?: '<p>No specifications listed.</p>' !!}</div>
                 <div x-show="tab === 'shipping'" x-cloak class="prose-cms">
                     {!! $product->shipping_info !!}

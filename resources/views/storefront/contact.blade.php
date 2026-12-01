@@ -1,4 +1,6 @@
-<x-storefront-layout title="Contact Us" :breadcrumbs="[['label' => 'Contact']]">
+<x-storefront-layout title="Contact Us – Food Packaging Supplier in Dubai, UAE"
+    metaDescription="Contact VanzaPack in Jebel Ali, Dubai for wholesale food packaging, disposables and hygiene supplies. Email us, use the form or chat on WhatsApp for a quote."
+    :breadcrumbs="[['label' => 'Contact']]">
     <div class="container-page py-10">
         <div class="grid gap-10 lg:grid-cols-2">
             <div>

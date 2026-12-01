@@ -6,7 +6,7 @@
                 @foreach($pending as $item)
                     <div class="border-b border-slate-100 pb-4 last:border-0" x-data="{ open: false }">
                         <div class="flex items-center gap-3">
-                            <img src="{{ $item->product?->primaryImageUrl() ?? 'https://placehold.co/64' }}" alt="" class="h-12 w-12 rounded object-cover">
+                            <img src="{{ $item->product?->primaryImageUrl() ?? 'https://placehold.co/64' }}" alt="{{ $item->product?->name }}" class="h-12 w-12 rounded object-cover">
                             <div class="flex-1 text-sm">
                                 <p class="font-medium text-brand-800">{{ $item->name }}</p>
                                 <p class="text-xs text-slate-400">Order {{ $item->order->number }}</p>

@@ -25,13 +25,10 @@
                          class="h-full w-full object-cover" @if($index > 0) loading="lazy" @else fetchpriority="high" @endif>
                 </picture>
                 {{-- keep the headline for search engines / screen readers --}}
-                @if($index === 0)
-                    <h1 class="sr-only">{{ $banner->title }}</h1>
-                @endif
             </a>
         @empty
             <div class="absolute inset-0">
-                <img src="https://placehold.co/1600x700/e6f2cf/000066?text=VanzaPack" alt="" class="absolute inset-0 h-full w-full object-cover">
+                <img src="https://placehold.co/1600x700/e6f2cf/000066?text=VanzaPack" alt="VanzaPack" class="absolute inset-0 h-full w-full object-cover">
                 <div class="absolute inset-0 bg-gradient-to-r from-white via-white/85 to-white/10 md:to-transparent"></div>
                 <div class="container-page relative flex h-full flex-col justify-center">
                     <div class="max-w-xl">
@@ -51,6 +48,14 @@
                 @endforeach
             </div>
         @endif
+    </section>
+
+    {{-- ── Page heading (the one visible H1 on the home page) ── --}}
+    <section class="container-page pt-6 text-center">
+        <h1 class="font-display text-xl font-bold text-brand-800 sm:text-2xl lg:text-3xl">Food Packaging &amp; Disposables Supplier in Dubai, UAE</h1>
+        <p class="mx-auto mt-2 max-w-3xl text-sm text-slate-500 sm:text-base">
+            Wholesale paper cups, takeaway containers, bags, cutlery, tissue and hygiene supplies for restaurants, cafés, bakeries and caterers, delivered from Jebel Ali across the UAE.
+        </p>
     </section>
 
     {{-- ── Value props ──────────────────────────────────────── --}}

@@ -164,7 +164,7 @@
                     <ul class="max-h-64 space-y-3 overflow-y-auto">
                         @foreach($cart->items as $item)
                             <li class="flex gap-3 text-sm">
-                                <img src="{{ $item->variant?->imageUrl() ?? $item->product->primaryImageUrl() }}" alt="" class="h-12 w-12 rounded object-cover">
+                                <img src="{{ $item->variant?->imageUrl() ?? $item->product->primaryImageUrl() }}" alt="{{ $item->product->name }}" class="h-12 w-12 rounded object-cover">
                                 <div class="flex-1">
                                     <p class="line-clamp-1 font-medium text-brand-800">{{ $item->product->name }}</p>
                                     <p class="text-slate-400">Qty {{ $item->quantity }}{{ $item->variant ? ' · '.$item->variant->label() : '' }}</p>

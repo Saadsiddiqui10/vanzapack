@@ -50,7 +50,7 @@
                 @if($review->images->isNotEmpty())
                     <div class="mt-2 flex gap-2">
                         @foreach($review->images as $img)
-                            <img src="{{ $img->url() }}" alt="" class="h-16 w-16 rounded object-cover">
+                            <img src="{{ $img->url() }}" alt="Customer photo of {{ $product->name }}" class="h-16 w-16 rounded object-cover" loading="lazy">
                         @endforeach
                     </div>
                 @endif

@@ -17,7 +17,7 @@
                 <ul class="divide-y divide-slate-100">
                     @foreach($order->items as $item)
                         <li class="flex gap-3 py-3">
-                            <img src="{{ $item->product?->primaryImageUrl() ?? 'https://placehold.co/80' }}" alt="" class="h-14 w-14 rounded object-cover">
+                            <img src="{{ $item->product?->primaryImageUrl() ?? 'https://placehold.co/80' }}" alt="{{ $item->product_name ?? $item->product?->name }}" class="h-14 w-14 rounded object-cover">
                             <div class="flex-1 text-sm">
                                 <p class="font-medium text-brand-800">{{ $item->name }}</p>
                                 <p class="text-slate-400">{{ $item->sku }}{{ $item->variantText() ? ' · '.$item->variantText() : '' }}</p>

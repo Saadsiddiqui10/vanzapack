@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Page;
 use App\Models\Product;
+use App\Support\Catalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
@@ -17,13 +18,16 @@ class SeoController extends Controller
         $urls = collect([
             ['loc' => route('home'), 'priority' => '1.0', 'changefreq' => 'daily'],
             ['loc' => route('shop.index'), 'priority' => '0.9', 'changefreq' => 'daily'],
-            ['loc' => route('brands.index'), 'priority' => '0.5', 'changefreq' => 'weekly'],
             ['loc' => route('contact.show'), 'priority' => '0.5', 'changefreq' => 'monthly'],
         ]);
 
-        $this->collect($urls, Category::query()->where('is_active', true), 'category.show', '0.7', 'weekly');
+        // Only categories that have products (empty ones redirect); no brands; /page/contact redirects to /contact.
+        $nonEmptyCategories = Category::query()->where('is_active', true)->pluck('id')
+            ->filter(fn ($id) => Catalog::hasProducts($id))->values()->all();
+
+        $this->collect($urls, Category::query()->whereIn('id', $nonEmptyCategories ?: [0]), 'category.show', '0.7', 'weekly');
         $this->collect($urls, Product::query()->where('status', 'active'), 'product.show', '0.8', 'weekly');
-        $this->collect($urls, Page::query()->where('is_published', true), 'page.show', '0.4', 'monthly');
+        $this->collect($urls, Page::query()->where('is_published', true)->where('slug', '!=', 'contact'), 'page.show', '0.4', 'monthly');
 
         // Built with XMLWriter rather than a Blade view: a "<?xml" line in a template breaks
         // on servers with PHP's short_open_tag enabled (that is what crashed the live sitemap).
